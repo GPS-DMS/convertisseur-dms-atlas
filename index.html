@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Convertisseur DMS → X / Y (Atlas)</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f4f4f4; padding:20px; }
+  .box { background:#fff; padding:20px; border-radius:8px; max-width:520px; }
+  input { width:100%; padding:10px; font-size:16px; }
+  button { margin-top:10px; padding:10px; width:100%; font-size:16px; cursor:pointer; }
+  .result { margin-top:15px; font-weight:bold; line-height:1.5; }
+  a { color:#1a73e8; text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .hint { font-size:13px; color:#555; margin-top:10px; }
+</style>
+</head>
+
+<body>
+<div class="box">
+  <h2>Convertisseur DMS → Décimal (Atlas)</h2>
+
+  <p>Colle une coordonnée DMS :</p>
+  <input id="dms" placeholder='48°57\'19.1"N 2°25\'16.6"E'>
+
+  <button onclick="convert()">Convertir</button>
+
+  <div class="result" id="out"></div>
+
+  <div class="hint">
+    Format attendu (exemple) : <br>
+    <code>48°57'19.1"N 2°25'16.6"E</code>
+  </div>
+</div>
+
+<script>
+function dmsToDecimal(d, m, s, hemi) {
+  let val = d + m/60 + s/3600;
+  const h = (hemi || "").toUpperCase();
+  if (["S", "W", "O"].includes(h)) val = -val; // O = Ouest
+  return val;
+}
+
+function convert() {
+  const raw = document.getElementById("dms").value || "";
+  const txt = raw
+    .trim()
+    .replace(/,/g, ".")
+    .replace(/’/g, "'")
+    .replace(/″/g, "\"");
+
+  // Latitude: 48°57'19.1"N (secondes avec ou sans ")
+  const lat = txt.match(/(\d+)[°]\s*(\d+)\s*'\s*([\d.]+)\s*"?\s*([NS])/i);
+
+  // Longitude: 2°25'16.6"E (secondes avec ou sans ")
+  // Accepte E / W / O
+  const lon = txt.match(/(\d+)[°]\s*(\d+)\s*'\s*([\d.]+)\s*"?\s*([EWO])/i);
+
+  if (!lat || !lon) {
+    document.getElementById("out").innerHTML = "❌ Format non reconnu";
+    return;
+  }
+
+  const Y = dmsToDecimal(+lat[1], +lat[2], +lat[3], lat[4]); // Y = latitude
+  const X = dmsToDecimal(+lon[1], +lon[2], +lon[3], lon[4]); // X = longitude
+
+  const yStr = Y.toFixed(6);
+  const xStr = X.toFixed(6);
+
+  const gmap = "https://www.google.com/maps?q=" + yStr + "," + xStr;
+
+  // Affichage demandé : X au-dessus de Y
+  document.getElementById("out").innerHTML =
+    "X (longitude) : " + xStr + "<br>" +
+    "Y (latitude) : " + yStr + "<br><br>" +
+    "📍 <a href='" + gmap + "' target='_blank' rel='noopener'>Voir la position sur Google Maps</a>";
+}
+</script>
+</body>
+</html>
